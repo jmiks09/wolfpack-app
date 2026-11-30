@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AvatarDisplay } from "../../../components/AvatarDisplay";
 import { challengeWeeks, countsForPenalty, penaltyMode, scoreChallenge, scoreHabitWeek } from "../../../lib/habits";
 import { chipColor, chipText } from "./habitUi";
+import { WeekBreakdown } from "./WeekBreakdown";
 
 const bebas = {fontFamily:"'Bebas Neue',cursive",letterSpacing:2};
 const md = d => new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
@@ -17,6 +18,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
   const [payFor,setPayFor]=useState(null);
   const [amount,setAmount]=useState("");
   const [confirmLeave,setConfirmLeave]=useState(false);
+  const [openUser,setOpenUser]=useState(null); // whose day-by-day breakdown is open
 
   const started=today>=ch.start;
   const s=scoreChallenge(ch,log,history,today);
@@ -77,7 +79,8 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
         {!started?<div style={{fontSize:13,color:"var(--muted)",textAlign:"center",padding:12}}>Nothing to show until {md(ch.start)}.</div>:
         <div style={{display:"flex",flexDirection:"column",gap:8}}>
           {weekRows.map(({m,row})=>(
-            <div key={m.user} style={{padding:10,background:"var(--bg2)",borderRadius:12,border:m.user===currentUser?"1px solid var(--accent)":"1px solid transparent"}}>
+            <div key={m.user} onClick={()=>setOpenUser(openUser===m.user?null:m.user)} role="button" aria-expanded={openUser===m.user} aria-label={`${m.user} week details`}
+              style={{padding:10,background:"var(--bg2)",borderRadius:12,cursor:"pointer",border:m.user===currentUser?"1px solid var(--accent)":"1px solid transparent"}}>
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
                 <AvatarDisplay profile={profiles[m.user]} size={28}/>
                 <div style={{flex:1,...bebas,fontSize:16}}>{m.user}</div>
@@ -85,6 +88,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
                   :row.finished?(row.missed===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>PERFECT WEEK</span>
                     :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{row.missed} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
                   :null}
+                <span style={{fontSize:11,color:"var(--muted)"}}>{openUser===m.user?"▲":"▼"}</span>
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
                 {ch.habits.map(h=>{const hs=row.habits[h.id];const c=chipColor(hs);return(
@@ -96,6 +100,8 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
                     <span aria-hidden="true">{g.icon}</span><span>{chipText(g,gs)}</span>{!g.shared&&<span aria-label="private" style={{fontSize:10}}>🔒</span>}
                   </span>);})}
               </div>
+              {openUser===m.user&&row.counted!==false&&<WeekBreakdown ch={ch} week={week} row={row}
+                personal={visiblePersonal(m.user).map(g=>({h:g,s:scoreHabitWeek(ch,g,week,log?.byUser?.[m.user],history,m.user,today),personalGoal:true}))}/>}
             </div>
           ))}
         </div>}
@@ -103,7 +109,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
           {ch.habits.map(h=>`${h.icon} ${h.label}`).join("  ·  ")}. Daily habits allow {ch.graceDays??1} miss{(ch.graceDays??1)===1?"":"es"} a week.
           {ch.restDays!=null&&<> {ch.restDays===0?"No rest days during this challenge.":`Up to ${ch.restDays} rest day${ch.restDays===1?"":"s"} a week count.`}</>}
           {penaltyHabits.length<ch.habits.length&&<> Penalty applies to {penaltyHabits.map(h=>`${h.icon} ${h.label}`).join(", ")}; the rest count toward completion only.</>}
-          {" "}🎟️ means a pass was used on that goal. Dashed chips are personal goals and don't affect money.
+          {" "}🎟️ means a pass was used on that goal. Dashed chips are personal goals and don't affect money. Tap anyone to see their week day by day.
         </div>
       </div>}
 

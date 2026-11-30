@@ -169,17 +169,20 @@ export function scoreHabitWeek(ch, habit, week, userLog, history, user, asOf) {
   const passDays = legacy ? judged.filter(d => days[d]?.pass).length : 0;
   const bonus = legacy ? 0 : passBonus(ch, habit, validPassesForWeek(ch, userLog, week));
 
+  // Day-by-day marks for the week breakdown: hit / miss / pass / partial (logged but didn't count) / open (not over yet)
+  const marks = {};
+  for (const d of dateRange(week.from, week.to)) marks[d] = d > asOf ? "future" : "open";
   if (HABIT_TYPES[habit.type]?.daily) {
     let hits = 0, rawMisses = 0;
     for (const d of judged) {
       const h = dailyHit(habit, days[d], userLog?.goalWeight, legacy);
-      if (h) hits++;
-      else if (h === false || d < asOf) rawMisses++; // blank counts as a miss once the day is over
+      if (h) { hits++; marks[d] = legacy && days[d]?.pass ? "pass" : "hit"; }
+      else if (h === false || d < asOf) { rawMisses++; marks[d] = "miss"; } // blank counts as a miss once the day is over
     }
     const misses = Math.max(0, rawMisses - bonus);
     const grace = ch.graceDays ?? 1;
     const passed = misses <= grace;
-    return { kind: "daily", hits, misses, grace, judgedDays: judged.length, weekDays: week.days, bonus,
+    return { kind: "daily", hits, misses, grace, judgedDays: judged.length, weekDays: week.days, bonus, marks,
       passed: finished ? passed : null, failing: misses > grace };
   }
 
@@ -190,13 +193,18 @@ export function scoreHabitWeek(ch, habit, week, userLog, history, user, asOf) {
     if (habit.type === "check") { if (days[d]?.[habit.id]) hitDays.add(d); }
     else if (habit.type === "workout") {
       const k = workoutKinds(history?.[d]?.[user], habit.minMinutes ?? 20, stepsThreshold(habit));
-      if (k[habit.filter || "any"] || (legacy && (habit.filter || "any") === "any" && days[d]?.pass)) hitDays.add(d);
+      if (k[habit.filter || "any"]) hitDays.add(d);
+      else if (legacy && (habit.filter || "any") === "any" && days[d]?.pass) { hitDays.add(d); marks[d] = "pass"; continue; }
+      // Logged something that didn't count (too short, or not the right kind)
+      else if (history?.[d]?.[user]?.done || Number(history?.[d]?.[user]?.steps) > 0) { marks[d] = "partial"; continue; }
     }
+    if (hitDays.has(d)) marks[d] = "hit";
+    else if (d < asOf) marks[d] = "miss";
   }
   const count = hitDays.size + bonus;
   // Days still available this week, counting today if it isn't done yet.
   const daysLeft = finished ? 0 : dateRange(maxDate(asOf, week.from), week.to).filter(d => !hitDays.has(d)).length;
-  return { kind: "count", count, target, passDays, bonus,
+  return { kind: "count", count, target, passDays, bonus, marks,
     passed: finished ? count >= target : null,
     failing: !finished && count + daysLeft < target };
 }
