@@ -19,6 +19,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
   const [amount,setAmount]=useState("");
   const [confirmLeave,setConfirmLeave]=useState(false);
   const [openUser,setOpenUser]=useState(null); // whose day-by-day breakdown is open
+  const [showAll,setShowAll]=useState(false); // also show goals that don't carry the penalty
 
   const started=today>=ch.start;
   const s=scoreChallenge(ch,log,history,today);
@@ -78,6 +79,12 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
         </div>
         {!started?<div style={{fontSize:13,color:"var(--muted)",textAlign:"center",padding:12}}>Nothing to show until {md(ch.start)}.</div>:
         <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          {penaltyHabits.length>0&&penaltyHabits.length<ch.habits.length&&(
+            <button onClick={()=>setShowAll(v=>!v)} aria-expanded={showAll}
+              style={{alignSelf:"flex-end",padding:"4px 10px",borderRadius:14,fontSize:11,cursor:"pointer",background:"var(--bg2)",border:"1px solid var(--border)",color:"var(--muted)"}}>
+              {showAll?"Show penalty goals only ▲":`Show all goals (${ch.habits.length-penaltyHabits.length} more) ▼`}
+            </button>
+          )}
           {weekRows.map(({m,row})=>(
             <div key={m.user} onClick={()=>setOpenUser(openUser===m.user?null:m.user)} role="button" aria-expanded={openUser===m.user} aria-label={`${m.user} week details`}
               style={{padding:10,background:"var(--bg2)",borderRadius:12,cursor:"pointer",border:m.user===currentUser?"1px solid var(--accent)":"1px solid transparent"}}>
@@ -86,21 +93,22 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
                 <div style={{flex:1,...bebas,fontSize:16}}>{m.user}</div>
                 {!row.counted?<span style={{fontSize:11,color:"var(--muted)"}}>Joined mid-week</span>
                   :row.finished?(row.missed===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>PERFECT WEEK</span>
-                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{row.missed} goal{row.missed===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
+                    :row.missedPenalty===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>NO PENALTY</span>
+                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{row.missedPenalty} penalty goal{row.missedPenalty===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
                   :null}
                 <span style={{fontSize:11,color:"var(--muted)"}}>{openUser===m.user?"▲":"▼"}</span>
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-                {ch.habits.map(h=>{const hs=row.habits[h.id];const c=chipColor(hs);return(
+                {ch.habits.filter(h=>showAll||countsForPenalty(h)||!penaltyHabits.length).map(h=>{const hs=row.habits[h.id];const c=chipColor(hs);return(
                   <span key={h.id} title={h.label} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"4px 8px",borderRadius:20,fontSize:12,background:c.bg,border:`1px solid ${c.bd}`,color:c.fg}}>
                     <span aria-hidden="true">{h.icon}</span><span>{chipText(h,hs)}</span><span style={{position:"absolute",left:-9999}}>{h.label}</span>
                   </span>);})}
-                {visiblePersonal(m.user).map(g=>{const gs=scoreHabitWeek(ch,g,week,log?.byUser?.[m.user],history,m.user,today);const c=chipColor(gs);return(
+                {showAll&&visiblePersonal(m.user).map(g=>{const gs=scoreHabitWeek(ch,g,week,log?.byUser?.[m.user],history,m.user,today);const c=chipColor(gs);return(
                   <span key={g.id} title={`${g.label} (personal${g.shared?"":", only you see this"})`} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"4px 8px",borderRadius:20,fontSize:12,background:"transparent",border:`1px dashed ${c.bd}`,color:c.fg}}>
                     <span aria-hidden="true">{g.icon}</span><span>{chipText(g,gs)}</span>{!g.shared&&<span aria-label="private" style={{fontSize:10}}>🔒</span>}
                   </span>);})}
               </div>
-              {openUser===m.user&&row.counted!==false&&<WeekBreakdown ch={ch} week={week} row={row}
+              {openUser===m.user&&row.counted!==false&&<WeekBreakdown ch={ch} week={week} row={row} showAll={showAll}
                 personal={visiblePersonal(m.user).map(g=>({h:g,s:scoreHabitWeek(ch,g,week,log?.byUser?.[m.user],history,m.user,today),personalGoal:true}))}/>}
             </div>
           ))}

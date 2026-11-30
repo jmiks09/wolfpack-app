@@ -160,6 +160,13 @@ export function dailyHit(habit, dayLog, goalWeight, legacyPass = true) {
 
 // Scores one person's habit for one week.
 // asOf: today's date; days after it are not judged yet.
+// A week pass isn't tied to a day; show it on the first missed day(s) it made up for.
+function coverWithPasses(marks, n) {
+  for (const d of Object.keys(marks).sort()) {
+    if (n <= 0) break;
+    if (marks[d] === "miss") { marks[d] = "pass"; n--; }
+  }
+}
 export function scoreHabitWeek(ch, habit, week, userLog, history, user, asOf) {
   const days = userLog?.days || {};
   if (habit.type === "total") return scoreTotal(ch, habit, userLog, asOf);
@@ -180,6 +187,7 @@ export function scoreHabitWeek(ch, habit, week, userLog, history, user, asOf) {
       else if (h === false || d < asOf) { rawMisses++; marks[d] = "miss"; } // blank counts as a miss once the day is over
     }
     const misses = Math.max(0, rawMisses - bonus);
+    coverWithPasses(marks, bonus);
     const grace = ch.graceDays ?? 1;
     const passed = misses <= grace;
     return { kind: "daily", hits, misses, grace, judgedDays: judged.length, weekDays: week.days, bonus, marks,
@@ -207,6 +215,7 @@ export function scoreHabitWeek(ch, habit, week, userLog, history, user, asOf) {
     else if (d < asOf) marks[d] = "miss";
   }
   const count = hitDays.size + bonus;
+  coverWithPasses(marks, bonus);
   // Days still available this week, counting today if it isn't done yet.
   const daysLeft = finished ? 0 : dateRange(maxDate(asOf, week.from), week.to).filter(d => !hitDays.has(d)).length;
   return { kind: "count", count, target, passDays, bonus, marks,

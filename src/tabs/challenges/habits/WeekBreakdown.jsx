@@ -25,10 +25,12 @@ function verdict(h, s) {
   return { text: "Running total — not judged by day", ok: null };
 }
 
-export function WeekBreakdown({ ch, week, row, personal = [] }) {
+export function WeekBreakdown({ ch, week, row, personal = [], showAll = true }) {
   const days = Object.keys(Object.values(row.habits)[0]?.marks || {});
   if (!days.length) return null;
-  const goals = [...ch.habits.map(h => ({ h, s: row.habits[h.id], penalty: countsForPenalty(h) })), ...personal];
+  const all = [...ch.habits.map(h => ({ h, s: row.habits[h.id], penalty: countsForPenalty(h) })), ...personal];
+  const anyPenalty = all.some(g => g.penalty);
+  const goals = showAll || !anyPenalty ? all : all.filter(g => g.penalty);
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.06)" }} onClick={e => e.stopPropagation()}>
       <div style={{ display: "grid", gridTemplateColumns: `1fr repeat(${days.length},22px)`, gap: 3, alignItems: "center" }}>
@@ -63,6 +65,7 @@ export function WeekBreakdown({ ch, week, row, personal = [] }) {
         })}
       </div>
       <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 8, lineHeight: 1.5 }}>
+        {!showAll && goals.length < all.length ? `Showing penalty goals · ${all.length - goals.length} other goal${all.length - goals.length === 1 ? "" : "s"} hidden. ` : ""}
         ✓ done · 👟 counted from steps · ✗ missed · ◐ logged a workout that didn't count (too short or wrong type) · 🎟️ pass · 💸 counts for the penalty
         {week.from < ch.penaltyStart ? " · trial week, no charges" : ""}
       </div>
