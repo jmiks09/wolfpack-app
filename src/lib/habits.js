@@ -193,10 +193,15 @@ export function scoreHabitWeek(ch, habit, week, userLog, history, user, asOf) {
     if (habit.type === "check") { if (days[d]?.[habit.id]) hitDays.add(d); }
     else if (habit.type === "workout") {
       const k = workoutKinds(history?.[d]?.[user], habit.minMinutes ?? 20, stepsThreshold(habit));
-      if (k[habit.filter || "any"]) hitDays.add(d);
-      else if (legacy && (habit.filter || "any") === "any" && days[d]?.pass) { hitDays.add(d); marks[d] = "pass"; continue; }
-      // Logged something that didn't count (too short, or not the right kind)
-      else if (history?.[d]?.[user]?.done || Number(history?.[d]?.[user]?.steps) > 0) { marks[d] = "partial"; continue; }
+      const f = habit.filter || "any";
+      if (k[f]) {
+        hitDays.add(d);
+        // Counted only because of steps (no workout that would count by itself) → 👟
+        if (!workoutKinds(history?.[d]?.[user], habit.minMinutes ?? 20, null)[f]) { marks[d] = "steps"; continue; }
+      }
+      else if (legacy && f === "any" && days[d]?.pass) { hitDays.add(d); marks[d] = "pass"; continue; }
+      // Logged a workout that didn't count (too short, or not the right kind). Steps alone that fall short are just a miss.
+      else if (history?.[d]?.[user]?.done) { marks[d] = "partial"; continue; }
     }
     if (hitDays.has(d)) marks[d] = "hit";
     else if (d < asOf) marks[d] = "miss";

@@ -8,6 +8,7 @@ const MARK = {
   miss: { t: "✗", bg: "rgba(231,76,60,0.15)", fg: "var(--red)" },
   partial: { t: "◐", bg: "rgba(243,156,18,0.15)", fg: "#f39c12" },
   pass: { t: "🎟️", bg: "rgba(124,92,191,0.18)", fg: "var(--accent2)" },
+  steps: { t: "👟", bg: "rgba(46,204,113,0.18)", fg: "var(--green)" },
   open: { t: "·", bg: "var(--bg3)", fg: "var(--muted)" },
   future: { t: "", bg: "transparent", fg: "var(--muted)" },
 };
@@ -62,7 +63,7 @@ export function WeekBreakdown({ ch, week, row, personal = [] }) {
         })}
       </div>
       <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 8, lineHeight: 1.5 }}>
-        ✓ done · ✗ missed · ◐ logged but didn't count (too short or wrong type) · 🎟️ pass · 💸 counts for the penalty
+        ✓ done · 👟 counted from steps · ✗ missed · ◐ logged a workout that didn't count (too short or wrong type) · 🎟️ pass · 💸 counts for the penalty
         {week.from < ch.penaltyStart ? " · trial week, no charges" : ""}
       </div>
     </div>

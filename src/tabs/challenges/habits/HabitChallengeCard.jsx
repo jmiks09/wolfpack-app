@@ -86,7 +86,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
                 <div style={{flex:1,...bebas,fontSize:16}}>{m.user}</div>
                 {!row.counted?<span style={{fontSize:11,color:"var(--muted)"}}>Joined mid-week</span>
                   :row.finished?(row.missed===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>PERFECT WEEK</span>
-                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{row.missed} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
+                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{row.missed} goal{row.missed===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
                   :null}
                 <span style={{fontSize:11,color:"var(--muted)"}}>{openUser===m.user?"▲":"▼"}</span>
               </div>
