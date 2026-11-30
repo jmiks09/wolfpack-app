@@ -89,6 +89,9 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
               {showAll?"Show penalty goals only ▲":`Show all goals (${ch.habits.length-penaltyHabits.length} more) ▼`}
             </button>
           )}
+          {weekRows.some(({row})=>row.canceled)&&(
+            <div style={{fontSize:12,color:"var(--muted)",textAlign:"center",padding:"6px 10px",background:"var(--bg2)",borderRadius:10}}>🤝 Everyone missed this week, so it cancels out. Nobody owes for it.</div>
+          )}
           {weekRows.map(({m,row})=>(
             <div key={m.user} onClick={()=>setOpenUser(openUser===m.user?null:m.user)} role="button" aria-expanded={openUser===m.user} aria-label={`${m.user} week details`}
               style={{padding:10,background:"var(--bg2)",borderRadius:12,cursor:"pointer",border:m.user===currentUser?"1px solid var(--accent)":"1px solid transparent"}}>
@@ -98,7 +101,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
                 {!row.counted?<span style={{fontSize:11,color:"var(--muted)"}}>Joined mid-week</span>
                   :row.finished?(row.missed===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>PERFECT WEEK</span>
                     :row.missedPenalty===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>NO PENALTY</span>
-                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{daysMissed(row)} day{daysMissed(row)===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
+                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{daysMissed(row)} day{daysMissed(row)===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:row.canceled?" · canceled":""}</span>)
                   :null}
                 <span style={{fontSize:11,color:"var(--muted)"}}>{openUser===m.user?"▲":"▼"}</span>
               </div>
@@ -159,7 +162,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
               :<button onClick={()=>{setPayFor(m.user);setAmount(m.balance>0?String(m.balance):"");}} style={{marginTop:4,background:"none",border:"none",color:"var(--accent2)",fontSize:12,cursor:"pointer",padding:0}}>Record a payment</button>)}
           </div>
         ))}
-        <div style={{fontSize:11,color:"var(--muted)",lineHeight:1.5}}>Owes = ${ch.money?.buyIn||0} buy-in + {flat?`one ${flatLabel} ($${ch.money?.flatAmount||0}) per week with a missed penalty habit`:"missed-habit fees"}. Pay through Venmo or Cash App; {canManage?"you record":"the challenge creator records"} payments here.</div>
+        <div style={{fontSize:11,color:"var(--muted)",lineHeight:1.5}}>Owes = ${ch.money?.buyIn||0} buy-in + {flat?`one ${flatLabel} ($${ch.money?.flatAmount||0}) per week with a missed penalty habit`:"missed-habit fees"}. If everyone misses the same week, it cancels and nobody owes for it. Pay through Venmo or Cash App; {canManage?"you record":"the challenge creator records"} payments here.</div>
       </div>}
 
       {inIt&&!s.finished&&(confirmLeave

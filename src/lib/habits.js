@@ -267,12 +267,30 @@ export function scoreMember(ch, user, logs, history, asOf) {
 export function scoreChallenge(ch, logs, history, asOf) {
   const members = Object.keys(ch.participants || {});
   const scores = members.map(u => scoreMember(ch, u, logs, history, asOf));
+  cancelAllMissedWeeks(scores);
   const pot = scores.reduce((s, m) => s + m.owed, 0);
   const threshold = ch.money?.payoutPct ?? 90;
   const onTrack = scores.filter(m => !m.left && (m.completion === null || m.completion >= threshold));
   return { scores, pot, threshold, onTrack: onTrack.map(m => m.user),
     payoutEach: onTrack.length ? Math.floor((pot / onTrack.length) * 100) / 100 : 0,
     finished: asOf > ch.end, inTrial: asOf < ch.penaltyStart };
+}
+
+// If everyone who counted that week missed it, nobody owes for that week:
+// with two people who both missed, the coffees would just go back and forth.
+function cancelAllMissedWeeks(scores) {
+  const active = scores.filter(m => !m.left);
+  const weeks = Math.max(0, ...active.map(m => m.rows.length));
+  for (let i = 0; i < weeks; i++) {
+    const charged = active.map(m => m.rows[i]).filter(r => r && r.finished && r.counted && r.penalized);
+    if (active.length < 2 || charged.length < 2 || !charged.every(r => r.fee > 0)) continue;
+    for (const r of charged) { r.canceledFee = r.fee; r.fee = 0; r.canceled = true; }
+  }
+  for (const m of active) {
+    m.fees = m.rows.reduce((s, r) => s + r.fee, 0);
+    m.owed = m.owed - m.rows.reduce((s, r) => s + (r.canceledFee || 0), 0);
+    m.balance = m.owed - m.paid;
+  }
 }
 
 // How many days back people can add a forgotten workout or check-in.
