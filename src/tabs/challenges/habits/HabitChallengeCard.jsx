@@ -34,6 +34,10 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
   const penaltyHabits=ch.habits.filter(countsForPenalty);
   const penaltyLine=flat?`${flatLabel} ($${ch.money?.flatAmount||0}) if you miss a penalty habit`:`$${ch.money?.missFee||0} per missed penalty habit`;
   const feeText=fee=>flat?flatLabel:money(fee);
+  // Days missed = the biggest shortfall among failed penalty goals (Workout 5/7 → 2 days).
+  // One bad day can fail several goals (Workout and Cardio), so this isn't a sum.
+  const daysMissed=row=>Math.max(0,...penaltyHabits.map(h=>{const r=row.habits[h.id];if(!r||r.passed!==false)return 0;
+    return r.kind==="count"?r.target-r.count:r.kind==="daily"?r.misses-r.grace:1;}));
   const visiblePersonal=user=>Object.values(log?.byUser?.[user]?.personal||{})
     .filter(g=>user===currentUser||g.shared).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   const status=s.finished?"Finished":!started?`Starts ${md(ch.start)}`:s.inTrial?`Trial: no penalties until ${md(ch.penaltyStart)}`:"Penalties active";
@@ -94,7 +98,7 @@ export function HabitChallengeCard({challenge:ch,log,history,profiles,currentUse
                 {!row.counted?<span style={{fontSize:11,color:"var(--muted)"}}>Joined mid-week</span>
                   :row.finished?(row.missed===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>PERFECT WEEK</span>
                     :row.missedPenalty===0?<span style={{...bebas,fontSize:14,color:"var(--green)"}}>NO PENALTY</span>
-                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{row.missedPenalty} penalty goal{row.missedPenalty===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
+                    :<span style={{...bebas,fontSize:14,color:row.fee?"var(--red)":"var(--muted)"}}>{daysMissed(row)} day{daysMissed(row)===1?"":"s"} missed{row.fee?` · ${feeText(row.fee)}`:""}</span>)
                   :null}
                 <span style={{fontSize:11,color:"var(--muted)"}}>{openUser===m.user?"▲":"▼"}</span>
               </div>
