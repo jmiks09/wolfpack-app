@@ -57,16 +57,16 @@ function Bubble({row,currentUser,profiles,onAction,onReply,onReact,onPhoto}){
   return(
     <div style={{display:"flex",flexDirection:mine?"row-reverse":"row",alignItems:"flex-end",gap:6,marginTop:row.first?10:2}}>
       {!mine&&<div style={{width:28,flexShrink:0}}>{row.last&&<AvatarDisplay profile={profiles[m.author]} size={28}/>}</div>}
-      <div style={{maxWidth:"78%",display:"flex",flexDirection:"column",alignItems:mine?"flex-end":"flex-start"}}>
+      <div style={{maxWidth:"78%",minWidth:0,display:"flex",flexDirection:"column",alignItems:mine?"flex-end":"flex-start"}}>
         {!mine&&row.first&&<div style={{fontSize:11,color:"var(--accent2)",margin:"0 0 2px 10px"}}>{m.author}</div>}
-        <div {...handlers} style={{transform:`translateX(${dx}px)`,transition:dx?"none":"transform .15s",userSelect:"none",WebkitUserSelect:"none",WebkitTouchCallout:"none",
+        <div {...handlers} style={{maxWidth:"100%",minWidth:0,boxSizing:"border-box",transform:`translateX(${dx}px)`,transition:dx?"none":"transform .15s",userSelect:"none",WebkitUserSelect:"none",WebkitTouchCallout:"none",
           padding:m.photo&&!m.text?4:"8px 12px",borderRadius:18,
           borderBottomRightRadius:mine&&row.last?6:18,borderBottomLeftRadius:!mine&&row.last?6:18,
           background:m.deleted?"transparent":mine?"linear-gradient(135deg,#7c5cbf,#9b59b6)":"var(--bg3)",
           border:m.deleted?"1px dashed var(--border)":mine?"none":"1px solid var(--border)",
           color:m.deleted?"var(--muted)":"var(--text)",fontSize:15,lineHeight:1.35,wordBreak:"break-word",whiteSpace:"pre-wrap"}}>
           {m.replyTo&&!m.deleted&&<div style={{fontSize:12,padding:"4px 8px",marginBottom:4,borderLeft:"3px solid rgba(255,255,255,0.5)",background:"rgba(0,0,0,0.18)",borderRadius:6,opacity:0.9}}>
-            <b>{m.replyTo.author}</b><div style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{m.replyTo.text||"📷 Photo"}</div></div>}
+            <b>{m.replyTo.author}</b><div style={{overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",whiteSpace:"normal"}}>{m.replyTo.text||"📷 Photo"}</div></div>}
           {m.deleted?<i style={{fontSize:13}}>Message deleted</i>:<>
             {m.photo&&<img src={m.photo} alt={`Photo from ${m.author}`} onClick={()=>onPhoto(m.photo)} style={{display:"block",maxWidth:"100%",maxHeight:280,borderRadius:14,cursor:"zoom-in",marginBottom:m.text?6:0}}/>}
             {m.text}
